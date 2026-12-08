@@ -413,20 +413,38 @@ const drumMakers = {
 
 const drumNames = ['Kick', 'Snare', 'Closed Hat', 'Open Hat', 'Clap', 'Tom', 'Crash', 'Ride'];
 const drumsEl = document.getElementById('drums');
-const drumAudios = {};
+const drumPools = {};
+
+function createPool(src, size = 6) {
+  const pool = [];
+  for (let i = 0; i < size; i++) {
+    const a = new Audio(src);
+    a.preload = 'auto';
+    pool.push(a);
+  }
+  return { pool, idx: 0 };
+}
+
+function playFromPool(id) {
+  const p = drumPools[id];
+  if (!p) return;
+  const a = p.pool[p.idx];
+  p.idx = (p.idx + 1) % p.pool.length;
+  a.currentTime = 0;
+  a.volume = isMuted ? 0 : volume;
+  a.play().catch(() => {});
+}
+
 drumNames.forEach(name => {
   const id = name.toLowerCase().replace(' ', '');
-  const audio = new Audio(drumMakers[id]());
-  audio.preload = 'auto';
-  drumAudios[id] = audio;
+  const src = drumMakers[id]();
+  drumPools[id] = createPool(src, 6);
   const pad = document.createElement('div');
   pad.className = 'pad';
   pad.textContent = name;
   const play = (e) => {
     if (e) e.preventDefault();
-    audio.currentTime = 0;
-    audio.volume = volume;
-    audio.play().catch(() => {});
+    playFromPool(id);
     pad.classList.add('hit');
     setTimeout(() => pad.classList.remove('hit'), 100);
   };
@@ -508,15 +526,12 @@ function scheduleNext() {
   if (!beatRunning) return;
   const now = performance.now();
   const stepMs = getStepMs();
-  while (nextStepTime <= now + 10) {
+  while (nextStepTime <= now + 8) {
     const style = styleSelect.value;
     const pattern = patterns[style];
     Object.keys(pattern).forEach(drum => {
-      if (pattern[drum][currentStep] && drumAudios[drum]) {
-        const a = drumAudios[drum];
-        a.currentTime = 0;
-        a.volume = isMuted ? 0 : volume;
-        a.play().catch(() => {});
+      if (pattern[drum][currentStep]) {
+        playFromPool(drum);
       }
     });
     currentStep = (currentStep + 1) % 16;
