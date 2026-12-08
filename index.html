@@ -145,6 +145,16 @@ select {
 
 <div class="controls">
   <div>
+    <label for="sound">Piano Sound:</label>
+    <select id="sound">
+      <option value="classic">Classic Piano</option>
+      <option value="soft">Soft Piano</option>
+      <option value="electric">Electric Piano</option>
+      <option value="organ">Organ</option>
+      <option value="bell">Bell</option>
+    </select>
+  </div>
+  <div>
     <label for="bpm">BPM: <span id="bpmValue">120</span></label><br>
     <input type="range" id="bpm" min="60" max="200" value="120" step="1">
   </div>
@@ -175,7 +185,7 @@ select {
 <div class="drums" id="drums"></div>
 
 <div class="footer">
-  <p>Higher quality synthesized drum samples • HTML5 audio (works on iPhone)</p>
+  <p>High-quality synthesized piano & drums • HTML5 audio (works on iPhone)</p>
   <p>Characters: Hello Kitty, My Melody, Kuromi, Chococat, Pochacco, Bad Badtz-Maru, Pompompurin, Cinnamoroll, Keroppi</p>
 </div>
 
@@ -208,6 +218,40 @@ function makeWav(samples, sampleRate = 22050) {
   let binary = '';
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
   return 'data:audio/wav;base64,' + btoa(binary);
+}
+
+function makePianoTone(freq, type = 'classic') {
+  const sr = 22050;
+  const dur = type === 'bell' ? 1.2 : 0.8;
+  const n = Math.floor(sr * dur);
+  const samples = new Float32Array(n);
+  const harmonics = {
+    classic: [1, 0.5, 0.25, 0.125, 0.06],
+    soft: [1, 0.3, 0.1],
+    electric: [1, 0.6, 0.2, 0.4],
+    organ: [1, 0.8, 0.6, 0.4, 0.3, 0.2],
+    bell: [1, 0.7, 0.5, 0.3, 0.2, 0.15, 0.1]
+  }[type] || [1, 0.4, 0.2];
+
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    let sample = 0;
+    harmonics.forEach((amp, h) => {
+      const harm = h + 1;
+      const detune = 1 + (h * 0.0005);
+      sample += Math.sin(2 * Math.PI * freq * harm * detune * t) * amp;
+    });
+    let env;
+    if (type === 'bell') {
+      env = Math.exp(-t * 2.2);
+    } else if (type === 'organ') {
+      env = Math.min(1, t * 8) * Math.exp(-t * 1.5);
+    } else {
+      env = Math.exp(-t * (type === 'soft' ? 3.5 : 4.5));
+    }
+    samples[i] = sample * env * 0.28;
+  }
+  return makeWav(samples);
 }
 
 function makeKick() {
@@ -314,17 +358,6 @@ function makeRide() {
   return makeWav(samples);
 }
 
-function makeToneDataURI(freq, duration = 0.5) {
-  const sampleRate = 22050;
-  const numSamples = Math.floor(sampleRate * duration);
-  const samples = new Float32Array(numSamples);
-  for (let i = 0; i < numSamples; i++) {
-    const t = i / sampleRate;
-    samples[i] = Math.sin(2 * Math.PI * freq * t) * 0.35 * (1 - t / duration);
-  }
-  return makeWav(samples);
-}
-
 const pianoKeys = [
   { note: 'C4', freq: 261.63, char: 'Hello Kitty', emoji: '🐱' },
   { note: 'D4', freq: 293.66, char: 'My Melody', emoji: '🐰' },
@@ -335,29 +368,37 @@ const pianoKeys = [
   { note: 'B4', freq: 493.88, char: 'Pompompurin', emoji: '🐶' }
 ];
 
-const pianoEl = document.getElementById('piano');
-pianoKeys.forEach((k) => {
-  const audio = new Audio(makeToneDataURI(k.freq, 0.6));
-  audio.preload = 'auto';
-  const keyEl = document.createElement('div');
-  keyEl.className = 'key';
-  keyEl.innerHTML = `
-    <div class="emoji">${k.emoji}</div>
-    <div class="note">${k.note}</div>
-    <div class="char">${k.char}</div>
-  `;
-  const play = (e) => {
-    if (e) e.preventDefault();
-    audio.currentTime = 0;
-    audio.volume = volume;
-    audio.play().catch(() => {});
-    keyEl.classList.add('pressed');
-    setTimeout(() => keyEl.classList.remove('pressed'), 150);
-  };
-  keyEl.addEventListener('touchstart', play, { passive: false });
-  keyEl.addEventListener('click', play);
-  pianoEl.appendChild(keyEl);
-});
+let currentSound = 'classic';
+let pianoAudios = [];
+
+function rebuildPiano() {
+  const pianoEl = document.getElementById('piano');
+  pianoEl.innerHTML = '';
+  pianoAudios = [];
+  pianoKeys.forEach((k) => {
+    const audio = new Audio(makePianoTone(k.freq, currentSound));
+    audio.preload = 'auto';
+    pianoAudios.push(audio);
+    const keyEl = document.createElement('div');
+    keyEl.className = 'key';
+    keyEl.innerHTML = `
+      <div class="emoji">${k.emoji}</div>
+      <div class="note">${k.note}</div>
+      <div class="char">${k.char}</div>
+    `;
+    const play = (e) => {
+      if (e) e.preventDefault();
+      audio.currentTime = 0;
+      audio.volume = volume;
+      audio.play().catch(() => {});
+      keyEl.classList.add('pressed');
+      setTimeout(() => keyEl.classList.remove('pressed'), 150);
+    };
+    keyEl.addEventListener('touchstart', play, { passive: false });
+    keyEl.addEventListener('click', play);
+    pianoEl.appendChild(keyEl);
+  });
+}
 
 const drumMakers = {
   kick: makeKick,
@@ -414,6 +455,7 @@ const bpmValue = document.getElementById('bpmValue');
 const volSlider = document.getElementById('volume');
 const volValue = document.getElementById('volValue');
 const styleSelect = document.getElementById('style');
+const soundSelect = document.getElementById('sound');
 const playBtn = document.getElementById('playBeat');
 const stopBtn = document.getElementById('stopBeat');
 const muteBtn = document.getElementById('muteBtn');
@@ -422,16 +464,26 @@ function saveSettings() {
   localStorage.setItem('hkPiano_bpm', bpmSlider.value);
   localStorage.setItem('hkPiano_volume', volSlider.value);
   localStorage.setItem('hkPiano_style', styleSelect.value);
+  localStorage.setItem('hkPiano_sound', soundSelect.value);
 }
 function loadSettings() {
   const bpm = localStorage.getItem('hkPiano_bpm');
   const vol = localStorage.getItem('hkPiano_volume');
   const style = localStorage.getItem('hkPiano_style');
+  const sound = localStorage.getItem('hkPiano_sound');
   if (bpm) { bpmSlider.value = bpm; bpmValue.textContent = bpm; }
   if (vol) { volSlider.value = vol; volValue.textContent = vol; volume = vol / 100; }
   if (style) styleSelect.value = style;
+  if (sound) { soundSelect.value = sound; currentSound = sound; }
 }
 loadSettings();
+rebuildPiano();
+
+soundSelect.addEventListener('change', () => {
+  currentSound = soundSelect.value;
+  rebuildPiano();
+  saveSettings();
+});
 
 bpmSlider.addEventListener('input', () => {
   bpmValue.textContent = bpmSlider.value;
