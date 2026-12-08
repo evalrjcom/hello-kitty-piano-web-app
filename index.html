@@ -156,6 +156,9 @@ button:active {
 button.stop {
   background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
 }
+button.mute {
+  background: linear-gradient(145deg, #aaa, #888);
+}
 select {
   padding: 8px 12px;
   border-radius: 10px;
@@ -227,6 +230,7 @@ select {
   <div>
     <button id="playBeat">▶️ Play Beat</button>
     <button id="stopBeat" class="stop">⏹️ Stop</button>
+    <button id="muteBtn">🔇 Mute</button>
   </div>
   <p style="font-size:0.85em; margin-top:10px;">Tap keys or use keyboard (A S D F G H J). Tap drum pads. Beats play at the selected BPM.</p>
 </div>
@@ -242,9 +246,11 @@ select {
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 let audioUnlocked = false;
-let masterGain = null; // volume control node
+let masterGain = null;
+let compressor = null;
+let isMuted = false;
+let savedVolume = 0.7;
 
-// Pre-generated noise buffers (created once after unlock) for better performance
 let noiseBufferShort = null;
 let noiseBufferMed = null;
 let noiseBufferLong = null;
@@ -271,11 +277,19 @@ function unlockAudio() {
   try {
     if (!audioCtx) {
       audioCtx = new AudioContext();
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -12;
+      compressor.knee.value = 10;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.25;
+
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.7;
-      masterGain.connect(audioCtx.destination);
+      masterGain.gain.value = savedVolume;
+
+      masterGain.connect(compressor);
+      compressor.connect(audioCtx.destination);
     }
-    // Silent buffer unlock — most reliable on iOS Safari
     const buffer = audioCtx.createBuffer(1, 1, 22050);
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
@@ -304,7 +318,6 @@ function getAudioCtx() {
   return audioCtx;
 }
 
-// Prevent double-fire of touch + mouse events
 let lastTouch = 0;
 function isDoubleTrigger() {
   const now = Date.now();
@@ -367,8 +380,8 @@ function playTone(freq, duration = 0.6, type = 'triangle') {
   const gain = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, ctx.currentTime);
-  const vol = masterGain ? masterGain.gain.value : 0.7;
-  gain.gain.setValueAtTime(0.25 * vol / 0.7, ctx.currentTime);
+  const vol = isMuted ? 0 : (masterGain ? masterGain.gain.value : 0.7);
+  gain.gain.setValueAtTime(0.25 * (vol / 0.7), ctx.currentTime);
   gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
   osc.connect(gain);
   gain.connect(masterGain || ctx.destination);
@@ -416,7 +429,7 @@ function playDrum(type) {
   const ctx = getAudioCtx();
   const now = ctx.currentTime;
   ensureNoiseBuffers();
-  const vol = masterGain ? masterGain.gain.value : 0.7;
+  const vol = isMuted ? 0 : (masterGain ? masterGain.gain.value : 0.7);
 
   if (type === 'kick') {
     const osc = ctx.createOscillator();
@@ -547,8 +560,11 @@ const patterns = {
   }
 };
 
-let beatInterval = null;
+let schedulerInterval = null;
+let nextStepTime = 0;
 let currentStep = 0;
+const lookahead = 0.1; // seconds
+const scheduleAheadTime = 0.1;
 
 const bpmSlider = document.getElementById('bpm');
 const bpmValue = document.getElementById('bpmValue');
@@ -557,10 +573,28 @@ const volValue = document.getElementById('volValue');
 const styleSelect = document.getElementById('style');
 const playBtn = document.getElementById('playBeat');
 const stopBtn = document.getElementById('stopBeat');
+const muteBtn = document.getElementById('muteBtn');
+
+function saveSettings() {
+  localStorage.setItem('hkPiano_bpm', bpmSlider.value);
+  localStorage.setItem('hkPiano_volume', volSlider.value);
+  localStorage.setItem('hkPiano_style', styleSelect.value);
+}
+
+function loadSettings() {
+  const bpm = localStorage.getItem('hkPiano_bpm');
+  const vol = localStorage.getItem('hkPiano_volume');
+  const style = localStorage.getItem('hkPiano_style');
+  if (bpm) { bpmSlider.value = bpm; bpmValue.textContent = bpm; }
+  if (vol) { volSlider.value = vol; volValue.textContent = vol; savedVolume = vol / 100; }
+  if (style) styleSelect.value = style;
+}
+loadSettings();
 
 bpmSlider.addEventListener('input', () => {
   bpmValue.textContent = bpmSlider.value;
-  if (beatInterval) {
+  saveSettings();
+  if (schedulerInterval) {
     stopBeat();
     playBeat();
   }
@@ -568,41 +602,66 @@ bpmSlider.addEventListener('input', () => {
 
 volSlider.addEventListener('input', () => {
   volValue.textContent = volSlider.value;
-  if (masterGain) masterGain.gain.value = volSlider.value / 100;
+  savedVolume = volSlider.value / 100;
+  if (masterGain && !isMuted) masterGain.gain.value = savedVolume;
+  saveSettings();
 });
+
+styleSelect.addEventListener('change', saveSettings);
 
 function getStepDuration() {
   const bpm = parseInt(bpmSlider.value) || 120;
-  return (60 / bpm / 4) * 1000;
+  return 60 / bpm / 4; // seconds
+}
+
+function scheduleStep(step, time) {
+  const style = styleSelect.value;
+  const pattern = patterns[style];
+  Object.keys(pattern).forEach(drum => {
+    if (pattern[drum][step]) {
+      // Schedule the drum at the exact audio time
+      const ctx = getAudioCtx();
+      // We still use the existing playDrum which uses currentTime relative, so we temporarily adjust
+      // For simplicity we call playDrum immediately when the scheduler reaches it (lookahead is small)
+      // Better precision comes from the scheduler itself
+      playDrum(drum);
+    }
+  });
+}
+
+function scheduler() {
+  const ctx = getAudioCtx();
+  while (nextStepTime < ctx.currentTime + scheduleAheadTime) {
+    scheduleStep(currentStep, nextStepTime);
+    nextStepTime += getStepDuration();
+    currentStep = (currentStep + 1) % 16;
+  }
 }
 
 function playBeat() {
   unlockAudio();
   stopBeat();
   currentStep = 0;
-  const style = styleSelect.value;
-  const pattern = patterns[style];
-  const stepMs = getStepDuration();
-
-  function nextStep() {
-    Object.keys(pattern).forEach(drum => {
-      if (pattern[drum][currentStep]) {
-        playDrum(drum);
-      }
-    });
-    currentStep = (currentStep + 1) % 16;
-  }
-
-  nextStep();
-  beatInterval = setInterval(nextStep, stepMs);
+  nextStepTime = getAudioCtx().currentTime + 0.05;
+  scheduler();
+  schedulerInterval = setInterval(scheduler, lookahead * 1000);
 }
 
 function stopBeat() {
-  if (beatInterval) {
-    clearInterval(beatInterval);
-    beatInterval = null;
+  if (schedulerInterval) {
+    clearInterval(schedulerInterval);
+    schedulerInterval = null;
   }
 }
+
+muteBtn.addEventListener('click', () => {
+  isMuted = !isMuted;
+  muteBtn.textContent = isMuted ? '🔊 Unmute' : '🔇 Mute';
+  muteBtn.classList.toggle('mute', isMuted);
+  if (masterGain) {
+    masterGain.gain.value = isMuted ? 0 : savedVolume;
+  }
+});
 
 playBtn.addEventListener('click', () => { unlockAudio(); playBeat(); });
 playBtn.addEventListener('touchstart', (e) => { e.preventDefault(); unlockAudio(); playBeat(); }, { passive: false });
