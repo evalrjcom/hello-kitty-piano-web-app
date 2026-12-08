@@ -135,9 +135,17 @@ select {
   color: #d63384;
 }
 .footer { margin-top: 30px; font-size: 0.9em; color: #c71585; }
+#unlock {
+  position: fixed; inset: 0; background: rgba(255,105,180,0.95); color: white;
+  display: flex; align-items: center; justify-content: center; font-size: 1.6em;
+  font-weight: bold; z-index: 100; text-align: center; padding: 20px;
+}
+#unlock.hidden { display: none; }
 </style>
 </head>
 <body>
+<div id="unlock">👉 Tap to enable sound<br><small style="font-size:0.5em;display:block;margin-top:10px;">Silent Mode off</small></div>
+
 <h1>🎹 Hello Kitty Piano & Drum Beats 🥁</h1>
 <p class="subtitle">C=Hello Kitty • D=My Melody • E=Kuromi • F=Chococat • G=Pochacco • A=Bad Badtz-Maru • B=Pompompurin</p>
 
@@ -185,177 +193,97 @@ select {
 <div class="drums" id="drums"></div>
 
 <div class="footer">
-  <p>High-quality synthesized piano & drums • HTML5 audio (works on iPhone)</p>
+  <p>Precise Web Audio beat engine • HTML5 unlock for iPhone</p>
   <p>Characters: Hello Kitty, My Melody, Kuromi, Chococat, Pochacco, Bad Badtz-Maru, Pompompurin, Cinnamoroll, Keroppi</p>
 </div>
 
+<audio id="unlockSound" preload="auto"></audio>
+
 <script>
-function makeWav(samples, sampleRate = 22050) {
-  const numSamples = samples.length;
-  const buffer = new ArrayBuffer(44 + numSamples * 2);
-  const view = new DataView(buffer);
-  const writeString = (offset, string) => {
-    for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i));
-  };
-  writeString(0, 'RIFF');
-  view.setUint32(4, 36 + numSamples * 2, true);
-  writeString(8, 'WAVE');
-  writeString(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeString(36, 'data');
-  view.setUint32(40, numSamples * 2, true);
-  for (let i = 0; i < numSamples; i++) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(44 + i * 2, s * 32767, true);
-  }
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return 'data:audio/wav;base64,' + btoa(binary);
-}
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let unlocked = false;
+let volume = 0.7;
+let isMuted = false;
 
-function makePianoTone(freq, type = 'classic') {
-  const sr = 22050;
-  const dur = type === 'bell' ? 1.2 : 0.8;
-  const n = Math.floor(sr * dur);
-  const samples = new Float32Array(n);
-  const harmonics = {
-    classic: [1, 0.5, 0.25, 0.125, 0.06],
-    soft: [1, 0.3, 0.1],
-    electric: [1, 0.6, 0.2, 0.4],
-    organ: [1, 0.8, 0.6, 0.4, 0.3, 0.2],
-    bell: [1, 0.7, 0.5, 0.3, 0.2, 0.15, 0.1]
-  }[type] || [1, 0.4, 0.2];
+const unlockEl = document.getElementById('unlock');
+const unlockSound = document.getElementById('unlockSound');
+unlockSound.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    let sample = 0;
-    harmonics.forEach((amp, h) => {
-      const harm = h + 1;
-      const detune = 1 + (h * 0.0005);
-      sample += Math.sin(2 * Math.PI * freq * harm * detune * t) * amp;
+function doUnlock() {
+  if (unlocked) return;
+  unlockSound.play().then(() => {
+    if (!audioCtx) audioCtx = new AudioContext();
+    audioCtx.resume().then(() => {
+      unlocked = true;
+      unlockEl.classList.add('hidden');
     });
-    let env;
-    if (type === 'bell') {
-      env = Math.exp(-t * 2.2);
-    } else if (type === 'organ') {
-      env = Math.min(1, t * 8) * Math.exp(-t * 1.5);
-    } else {
-      env = Math.exp(-t * (type === 'soft' ? 3.5 : 4.5));
-    }
-    samples[i] = sample * env * 0.28;
-  }
-  return makeWav(samples);
+  }).catch(() => {
+    if (!audioCtx) audioCtx = new AudioContext();
+    audioCtx.resume();
+    unlocked = true;
+    unlockEl.classList.add('hidden');
+  });
 }
 
-function makeKick() {
-  const sr = 22050;
-  const dur = 0.4;
-  const n = Math.floor(sr * dur);
-  const samples = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const freq = 150 * Math.exp(-t * 18);
-    const env = Math.exp(-t * 12);
-    const click = (i < 80) ? (Math.random() * 2 - 1) * Math.exp(-i / 30) * 0.3 : 0;
-    samples[i] = (Math.sin(2 * Math.PI * freq * t) * 0.7 + click) * env;
-  }
-  return makeWav(samples);
-}
+['touchstart','touchend','click'].forEach(ev => {
+  unlockEl.addEventListener(ev, (e) => { e.preventDefault(); doUnlock(); }, { passive: false });
+});
 
-function makeSnare() {
-  const sr = 22050;
-  const dur = 0.25;
-  const n = Math.floor(sr * dur);
-  const samples = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const tone = Math.sin(2 * Math.PI * 180 * t) * Math.exp(-t * 25) * 0.4;
-    const noise = (Math.random() * 2 - 1) * Math.exp(-t * 18) * 0.6;
-    samples[i] = tone + noise;
+function playWebDrum(type) {
+  if (!audioCtx || !unlocked) return;
+  const now = audioCtx.currentTime;
+  const vol = isMuted ? 0 : volume;
+  if (type === 'kick') {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.12);
+    g.gain.setValueAtTime(0.8 * vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.35);
+  } else if (type === 'snare') {
+    const bufferSize = audioCtx.sampleRate * 0.2;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const ng = audioCtx.createGain();
+    ng.gain.setValueAtTime(0.5 * vol, now);
+    ng.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    noise.connect(ng); ng.connect(audioCtx.destination);
+    noise.start(now);
+  } else if (type === 'closedhat' || type === 'openhat') {
+    const dur = type === 'openhat' ? 0.4 : 0.1;
+    const bufferSize = audioCtx.sampleRate * dur;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 7000;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.35 * vol, now);
+    g.gain.exponentialRampToValueAtTime(0.01, now + dur);
+    noise.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
+    noise.start(now);
+  } else if (type === 'clap') {
+    const bufferSize = audioCtx.sampleRate * 0.15;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.4 * vol, now);
+    g.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+    noise.connect(g); g.connect(audioCtx.destination);
+    noise.start(now);
   }
-  return makeWav(samples);
-}
-
-function makeHat(open = false) {
-  const sr = 22050;
-  const dur = open ? 0.45 : 0.12;
-  const n = Math.floor(sr * dur);
-  const samples = new Float32Array(n);
-  let hp = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const noise = Math.random() * 2 - 1;
-    hp = noise - (hp * 0.96);
-    const env = open ? Math.exp(-t * 6) : Math.exp(-t * 40);
-    samples[i] = hp * env * 0.5;
-  }
-  return makeWav(samples);
-}
-
-function makeClap() {
-  const sr = 22050;
-  const dur = 0.2;
-  const n = Math.floor(sr * dur);
-  const samples = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const burst = (Math.random() * 2 - 1) * Math.exp(-t * 22) * 0.7;
-    samples[i] = burst;
-  }
-  return makeWav(samples);
-}
-
-function makeTom() {
-  const sr = 22050;
-  const dur = 0.3;
-  const n = Math.floor(sr * dur);
-  const samples = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const freq = 120 * Math.exp(-t * 8);
-    const env = Math.exp(-t * 10);
-    samples[i] = Math.sin(2 * Math.PI * freq * t) * env * 0.6;
-  }
-  return makeWav(samples);
-}
-
-function makeCrash() {
-  const sr = 22050;
-  const dur = 1.1;
-  const n = Math.floor(sr * dur);
-  const samples = new Float32Array(n);
-  let hp = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const noise = Math.random() * 2 - 1;
-    hp = noise - (hp * 0.92);
-    const env = Math.exp(-t * 2.5);
-    samples[i] = hp * env * 0.45;
-  }
-  return makeWav(samples);
-}
-
-function makeRide() {
-  const sr = 22050;
-  const dur = 0.7;
-  const n = Math.floor(sr * dur);
-  const samples = new Float32Array(n);
-  let hp = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const noise = Math.random() * 2 - 1;
-    hp = noise - (hp * 0.94);
-    const env = Math.exp(-t * 3.5);
-    samples[i] = hp * env * 0.4;
-  }
-  return makeWav(samples);
 }
 
 const pianoKeys = [
@@ -368,83 +296,41 @@ const pianoKeys = [
   { note: 'B4', freq: 493.88, char: 'Pompompurin', emoji: '🐶' }
 ];
 
-let currentSound = 'classic';
-let pianoAudios = [];
+const pianoEl = document.getElementById('piano');
+pianoKeys.forEach(k => {
+  const keyEl = document.createElement('div');
+  keyEl.className = 'key';
+  keyEl.innerHTML = `<div class="emoji">${k.emoji}</div><div class="note">${k.note}</div><div class="char">${k.char}</div>`;
+  const play = (e) => {
+    if (e) e.preventDefault();
+    doUnlock();
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.frequency.value = k.freq;
+    g.gain.setValueAtTime(isMuted ? 0 : 0.25, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+    keyEl.classList.add('pressed');
+    setTimeout(() => keyEl.classList.remove('pressed'), 150);
+  };
+  keyEl.addEventListener('touchstart', play, { passive: false });
+  keyEl.addEventListener('click', play);
+  pianoEl.appendChild(keyEl);
+});
 
-function rebuildPiano() {
-  const pianoEl = document.getElementById('piano');
-  pianoEl.innerHTML = '';
-  pianoAudios = [];
-  pianoKeys.forEach((k) => {
-    const audio = new Audio(makePianoTone(k.freq, currentSound));
-    audio.preload = 'auto';
-    pianoAudios.push(audio);
-    const keyEl = document.createElement('div');
-    keyEl.className = 'key';
-    keyEl.innerHTML = `
-      <div class="emoji">${k.emoji}</div>
-      <div class="note">${k.note}</div>
-      <div class="char">${k.char}</div>
-    `;
-    const play = (e) => {
-      if (e) e.preventDefault();
-      audio.currentTime = 0;
-      audio.volume = volume;
-      audio.play().catch(() => {});
-      keyEl.classList.add('pressed');
-      setTimeout(() => keyEl.classList.remove('pressed'), 150);
-    };
-    keyEl.addEventListener('touchstart', play, { passive: false });
-    keyEl.addEventListener('click', play);
-    pianoEl.appendChild(keyEl);
-  });
-}
-
-const drumMakers = {
-  kick: makeKick,
-  snare: makeSnare,
-  closedhat: () => makeHat(false),
-  openhat: () => makeHat(true),
-  clap: makeClap,
-  tom: makeTom,
-  crash: makeCrash,
-  ride: makeRide
-};
-
-const drumNames = ['Kick', 'Snare', 'Closed Hat', 'Open Hat', 'Clap', 'Tom', 'Crash', 'Ride'];
+const drumNames = ['Kick','Snare','Closed Hat','Open Hat','Clap','Tom','Crash','Ride'];
 const drumsEl = document.getElementById('drums');
-const drumPools = {};
-
-function createPool(src, size = 6) {
-  const pool = [];
-  for (let i = 0; i < size; i++) {
-    const a = new Audio(src);
-    a.preload = 'auto';
-    pool.push(a);
-  }
-  return { pool, idx: 0 };
-}
-
-function playFromPool(id) {
-  const p = drumPools[id];
-  if (!p) return;
-  const a = p.pool[p.idx];
-  p.idx = (p.idx + 1) % p.pool.length;
-  a.currentTime = 0;
-  a.volume = isMuted ? 0 : volume;
-  a.play().catch(() => {});
-}
-
 drumNames.forEach(name => {
   const id = name.toLowerCase().replace(' ', '');
-  const src = drumMakers[id]();
-  drumPools[id] = createPool(src, 6);
   const pad = document.createElement('div');
   pad.className = 'pad';
   pad.textContent = name;
   const play = (e) => {
     if (e) e.preventDefault();
-    playFromPool(id);
+    doUnlock();
+    playWebDrum(id);
     pad.classList.add('hit');
     setTimeout(() => pad.classList.remove('hit'), 100);
   };
@@ -454,17 +340,15 @@ drumNames.forEach(name => {
 });
 
 const patterns = {
-  pop: { kick: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0], clap: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0] },
-  rock: { kick: [1,0,0,0,1,0,0,1,1,0,0,0,1,0,1,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], crash: [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] },
-  jazz: { kick: [1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1], ride: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0] },
-  electronic: { kick: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], snare: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0], closedhat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], clap: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0] },
-  hiphop: { kick: [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0], clap: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0] },
-  bossa: { kick: [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0], snare: [0,0,1,0,0,1,0,0,0,0,1,0,0,1,0,0], closedhat: [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1], ride: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0] },
-  disco: { kick: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], clap: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0] }
+  pop: { kick: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0] },
+  rock: { kick: [1,0,0,0,1,0,0,1,1,0,0,0,1,0,1,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] },
+  jazz: { kick: [1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1] },
+  electronic: { kick: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], snare: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0], closedhat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] },
+  hiphop: { kick: [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0] },
+  bossa: { kick: [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0], snare: [0,0,1,0,0,1,0,0,0,0,1,0,0,1,0,0], closedhat: [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1] },
+  disco: { kick: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] }
 };
 
-let volume = 0.7;
-let isMuted = false;
 let beatRunning = false;
 let nextStepTime = 0;
 let currentStep = 0;
@@ -475,84 +359,56 @@ const bpmValue = document.getElementById('bpmValue');
 const volSlider = document.getElementById('volume');
 const volValue = document.getElementById('volValue');
 const styleSelect = document.getElementById('style');
-const soundSelect = document.getElementById('sound');
 const playBtn = document.getElementById('playBeat');
 const stopBtn = document.getElementById('stopBeat');
 const muteBtn = document.getElementById('muteBtn');
 
-function saveSettings() {
-  localStorage.setItem('hkPiano_bpm', bpmSlider.value);
-  localStorage.setItem('hkPiano_volume', volSlider.value);
-  localStorage.setItem('hkPiano_style', styleSelect.value);
-  localStorage.setItem('hkPiano_sound', soundSelect.value);
+function getStepSec() {
+  const bpm = parseInt(bpmSlider.value) || 120;
+  return 60 / bpm / 4;
 }
-function loadSettings() {
-  const bpm = localStorage.getItem('hkPiano_bpm');
-  const vol = localStorage.getItem('hkPiano_volume');
-  const style = localStorage.getItem('hkPiano_style');
-  const sound = localStorage.getItem('hkPiano_sound');
-  if (bpm) { bpmSlider.value = bpm; bpmValue.textContent = bpm; }
-  if (vol) { volSlider.value = vol; volValue.textContent = vol; volume = vol / 100; }
-  if (style) styleSelect.value = style;
-  if (sound) { soundSelect.value = sound; currentSound = sound; }
-}
-loadSettings();
-rebuildPiano();
 
-soundSelect.addEventListener('change', () => {
-  currentSound = soundSelect.value;
-  rebuildPiano();
-  saveSettings();
-});
+function scheduler() {
+  if (!beatRunning || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  while (nextStepTime < now + 0.1) {
+    const style = styleSelect.value;
+    const pattern = patterns[style];
+    Object.keys(pattern).forEach(drum => {
+      if (pattern[drum][currentStep]) {
+        // Schedule slightly ahead
+        const delay = Math.max(0, nextStepTime - audioCtx.currentTime);
+        setTimeout(() => playWebDrum(drum), delay * 1000);
+      }
+    });
+    currentStep = (currentStep + 1) % 16;
+    nextStepTime += getStepSec();
+  }
+  rafId = requestAnimationFrame(scheduler);
+}
+
+function playBeat() {
+  doUnlock();
+  stopBeat();
+  if (!audioCtx) return;
+  beatRunning = true;
+  currentStep = 0;
+  nextStepTime = audioCtx.currentTime + 0.05;
+  scheduler();
+}
+function stopBeat() {
+  beatRunning = false;
+  if (rafId) cancelAnimationFrame(rafId);
+}
 
 bpmSlider.addEventListener('input', () => {
   bpmValue.textContent = bpmSlider.value;
-  saveSettings();
   if (beatRunning) { stopBeat(); playBeat(); }
 });
 volSlider.addEventListener('input', () => {
   volValue.textContent = volSlider.value;
   volume = volSlider.value / 100;
-  saveSettings();
 });
-styleSelect.addEventListener('change', saveSettings);
-
-function getStepMs() {
-  const bpm = parseInt(bpmSlider.value) || 120;
-  return (60 / bpm / 4) * 1000;
-}
-
-function scheduleNext() {
-  if (!beatRunning) return;
-  const now = performance.now();
-  const stepMs = getStepMs();
-  while (nextStepTime <= now + 8) {
-    const style = styleSelect.value;
-    const pattern = patterns[style];
-    Object.keys(pattern).forEach(drum => {
-      if (pattern[drum][currentStep]) {
-        playFromPool(drum);
-      }
-    });
-    currentStep = (currentStep + 1) % 16;
-    nextStepTime += stepMs;
-  }
-  rafId = requestAnimationFrame(scheduleNext);
-}
-
-function playBeat() {
-  stopBeat();
-  beatRunning = true;
-  currentStep = 0;
-  nextStepTime = performance.now();
-  scheduleNext();
-}
-function stopBeat() {
-  beatRunning = false;
-  if (rafId) cancelAnimationFrame(rafId);
-  rafId = null;
-}
-
 muteBtn.addEventListener('click', () => {
   isMuted = !isMuted;
   muteBtn.textContent = isMuted ? '🔊 Unmute' : '🔇 Mute';
@@ -561,7 +417,6 @@ muteBtn.addEventListener('click', () => {
 playBtn.addEventListener('click', playBeat);
 playBtn.addEventListener('touchstart', (e) => { e.preventDefault(); playBeat(); }, { passive: false });
 stopBtn.addEventListener('click', stopBeat);
-stopBtn.addEventListener('touchstart', (e) => { e.preventDefault(); stopBeat(); }, { passive: false });
 </script>
 </body>
 </html>
