@@ -171,22 +171,29 @@ select {
 #unlock {
   position: fixed;
   inset: 0;
-  background: rgba(255, 182, 193, 0.92);
+  background: rgba(255, 105, 180, 0.95);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   z-index: 9999;
-  font-size: 1.4em;
+  font-size: 1.6em;
   font-weight: bold;
   color: white;
-  text-shadow: 1px 1px 3px rgba(0,0,0,0.4);
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
   cursor: pointer;
+  padding: 20px;
+  text-align: center;
 }
 #unlock.hidden { display: none; }
+#unlock small { font-size: 0.6em; margin-top: 12px; opacity: 0.9; }
 </style>
 </head>
 <body>
-<div id="unlock">👉 Tap anywhere to enable sound 🎹</div>
+<div id="unlock">
+  👉 Tap here to start sound 🎹
+  <small>Required on phone browsers</small>
+</div>
 
 <h1>🎹 Hello Kitty Piano & Drum Beats 🥁</h1>
 <p class="subtitle">Play cute notes with Sanrio friends! C=Hello Kitty • D=My Melody • E=Kuromi • F=Chococat • G=Pochacco • A=Bad Badtz-Maru • B=Pompompurin</p>
@@ -233,7 +240,16 @@ let audioUnlocked = false;
 function unlockAudio() {
   if (audioUnlocked) return;
   try {
-    if (!audioCtx) audioCtx = new AudioContext();
+    if (!audioCtx) {
+      audioCtx = new AudioContext();
+    }
+    // Play a silent buffer — this is the most reliable way to unlock on iOS
+    const buffer = audioCtx.createBuffer(1, 1, 22050);
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioCtx.destination);
+    source.start(0);
+
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().then(() => {
         audioUnlocked = true;
@@ -254,19 +270,18 @@ function getAudioCtx() {
   return audioCtx;
 }
 
-// Unlock on first touch/click anywhere
-function onFirstInteraction(e) {
+// Unlock on first interaction
+const unlockEl = document.getElementById('unlock');
+function doUnlock(e) {
+  if (e) e.preventDefault();
   unlockAudio();
 }
-document.addEventListener('touchstart', onFirstInteraction, { passive: true });
-document.addEventListener('mousedown', onFirstInteraction);
-document.getElementById('unlock').addEventListener('click', unlockAudio);
-document.getElementById('unlock').addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  unlockAudio();
-}, { passive: false });
+unlockEl.addEventListener('click', doUnlock);
+unlockEl.addEventListener('touchstart', doUnlock, { passive: false });
+document.addEventListener('touchstart', () => unlockAudio(), { passive: true });
+document.addEventListener('mousedown', () => unlockAudio());
 
-// Piano keys data (7 white keys)
+// Piano keys data
 const pianoKeys = [
   { note: 'C4', freq: 261.63, char: 'Hello Kitty', emoji: '🐱', key: 'a' },
   { note: 'D4', freq: 293.66, char: 'My Melody', emoji: '🐰', key: 's' },
@@ -277,12 +292,10 @@ const pianoKeys = [
   { note: 'B4', freq: 493.88, char: 'Pompompurin', emoji: '🐶', key: 'j' }
 ];
 
-// Build piano
 const pianoEl = document.getElementById('piano');
 pianoKeys.forEach((k, i) => {
   const keyEl = document.createElement('div');
   keyEl.className = 'key';
-  keyEl.dataset.index = i;
   keyEl.innerHTML = `
     <div class="emoji">${k.emoji}</div>
     <div class="note">${k.note}</div>
@@ -320,7 +333,6 @@ function playTone(freq, duration = 0.6, type = 'triangle') {
   osc.stop(ctx.currentTime + duration);
 }
 
-// Keyboard support
 document.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   const idx = pianoKeys.findIndex(k => k.key === key);
@@ -330,7 +342,6 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Drum pads
 const drumSounds = [
   { name: 'Kick', id: 'kick' },
   { name: 'Snare', id: 'snare' },
@@ -460,7 +471,6 @@ function playDrum(type) {
   }
 }
 
-// Beat patterns (16 steps, 4/4)
 const patterns = {
   pop: {
     kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
