@@ -55,16 +55,13 @@ h1 {
   background: linear-gradient(to bottom, #f8f8f8, #ffe6f2);
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
-.key img {
-  width: 75px;
-  height: 75px;
-  object-fit: contain;
+.key .emoji {
+  font-size: 3.2em;
   position: absolute;
-  top: 15px;
+  top: 20px;
   left: 50%;
   transform: translateX(-50%);
-  border-radius: 8px;
-  background: white;
+  line-height: 1;
 }
 .key .note {
   position: absolute;
@@ -218,15 +215,15 @@ function getAudioCtx() {
   return audioCtx;
 }
 
-// Piano keys data (7 white keys)
+// Piano keys data (7 white keys) - emoji stand-ins for characters
 const pianoKeys = [
-  { note: 'C4', freq: 261.63, char: 'Hello Kitty', img: 'imagine_images/deb83078-3814-48c2-bc62-60fc61129538.jpg', key: 'a' },
-  { note: 'D4', freq: 293.66, char: 'My Melody', img: 'imagine_images/bf7bedfb-75c4-4379-814f-fea491352463.jpg', key: 's' },
-  { note: 'E4', freq: 329.63, char: 'Kuromi', img: 'imagine_images/3ef8aa13-c01c-44bf-9f05-0e433a4a721e.jpg', key: 'd' },
-  { note: 'F4', freq: 349.23, char: 'Chococat', img: 'imagine_images/036c6995-48e3-4efb-8f58-d5c107b8bc0e.jpg', key: 'f' },
-  { note: 'G4', freq: 392.00, char: 'Pochacco', img: 'imagine_images/b7e2bed5-19ee-49af-8d93-0958d17c8dc8.jpg', key: 'g' },
-  { note: 'A4', freq: 440.00, char: 'Bad Badtz-Maru', img: 'imagine_images/8d6faa55-1264-4600-9254-28ef5cde2f12.jpg', key: 'h' },
-  { note: 'B4', freq: 493.88, char: 'Pompompurin', img: 'imagine_images/20176510-fe3d-4392-b4d7-f0f66432bc7d.jpg', key: 'j' }
+  { note: 'C4', freq: 261.63, char: 'Hello Kitty', emoji: '🐱', key: 'a' },
+  { note: 'D4', freq: 293.66, char: 'My Melody', emoji: '🐰', key: 's' },
+  { note: 'E4', freq: 329.63, char: 'Kuromi', emoji: '👹', key: 'd' },
+  { note: 'F4', freq: 349.23, char: 'Chococat', emoji: '🐱', key: 'f' },
+  { note: 'G4', freq: 392.00, char: 'Pochacco', emoji: '🐶', key: 'g' },
+  { note: 'A4', freq: 440.00, char: 'Bad Badtz-Maru', emoji: '🐧', key: 'h' },
+  { note: 'B4', freq: 493.88, char: 'Pompompurin', emoji: '🐶', key: 'j' }
 ];
 
 // Build piano
@@ -236,7 +233,7 @@ pianoKeys.forEach((k, i) => {
   keyEl.className = 'key';
   keyEl.dataset.index = i;
   keyEl.innerHTML = `
-    <img src="${k.img}" alt="${k.char}">
+    <div class="emoji">${k.emoji}</div>
     <div class="note">${k.note}</div>
     <div class="char">${k.char}</div>
   `;
