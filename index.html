@@ -447,8 +447,10 @@ const patterns = {
 
 let volume = 0.7;
 let isMuted = false;
-let beatInterval = null;
+let beatRunning = false;
+let nextStepTime = 0;
 let currentStep = 0;
+let rafId = null;
 
 const bpmSlider = document.getElementById('bpm');
 const bpmValue = document.getElementById('bpmValue');
@@ -488,7 +490,7 @@ soundSelect.addEventListener('change', () => {
 bpmSlider.addEventListener('input', () => {
   bpmValue.textContent = bpmSlider.value;
   saveSettings();
-  if (beatInterval) { stopBeat(); playBeat(); }
+  if (beatRunning) { stopBeat(); playBeat(); }
 });
 volSlider.addEventListener('input', () => {
   volValue.textContent = volSlider.value;
@@ -502,13 +504,13 @@ function getStepMs() {
   return (60 / bpm / 4) * 1000;
 }
 
-function playBeat() {
-  stopBeat();
-  currentStep = 0;
-  const style = styleSelect.value;
-  const pattern = patterns[style];
+function scheduleNext() {
+  if (!beatRunning) return;
+  const now = performance.now();
   const stepMs = getStepMs();
-  function next() {
+  while (nextStepTime <= now + 10) {
+    const style = styleSelect.value;
+    const pattern = patterns[style];
     Object.keys(pattern).forEach(drum => {
       if (pattern[drum][currentStep] && drumAudios[drum]) {
         const a = drumAudios[drum];
@@ -518,12 +520,22 @@ function playBeat() {
       }
     });
     currentStep = (currentStep + 1) % 16;
+    nextStepTime += stepMs;
   }
-  next();
-  beatInterval = setInterval(next, stepMs);
+  rafId = requestAnimationFrame(scheduleNext);
+}
+
+function playBeat() {
+  stopBeat();
+  beatRunning = true;
+  currentStep = 0;
+  nextStepTime = performance.now();
+  scheduleNext();
 }
 function stopBeat() {
-  if (beatInterval) { clearInterval(beatInterval); beatInterval = null; }
+  beatRunning = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
 }
 
 muteBtn.addEventListener('click', () => {
