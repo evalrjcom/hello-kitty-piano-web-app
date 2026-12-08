@@ -3,48 +3,188 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hello Kitty Piano</title>
+<title>Hello Kitty Piano & Beats</title>
 <style>
-body { font-family: system-ui, sans-serif; background: #ffe6f2; text-align: center; padding: 20px; margin: 0; }
-h1 { color: #ff69b4; }
-.piano { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 30px 0; }
+* { box-sizing: border-box; }
+body {
+  font-family: 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+  background: linear-gradient(135deg, #ffe6f2 0%, #fff5f8 50%, #e6f7ff 100%);
+  text-align: center;
+  padding: 20px;
+  margin: 0;
+  min-height: 100vh;
+  color: #d63384;
+}
+h1 {
+  color: #ff69b4;
+  text-shadow: 2px 2px 4px rgba(255,105,180,0.3);
+  margin-bottom: 10px;
+}
+.subtitle {
+  font-size: 1.1em;
+  margin-bottom: 20px;
+  color: #c71585;
+}
+.piano {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 30px auto;
+  max-width: 700px;
+  gap: 4px;
+}
 .key {
-  width: 85px; height: 190px; background: white; border: 3px solid #ffb6c1;
-  border-radius: 0 0 14px 14px; display: flex; flex-direction: column;
-  align-items: center; justify-content: flex-end; padding-bottom: 12px;
-  font-weight: bold; touch-action: manipulation; user-select: none;
+  width: 90px;
+  height: 220px;
+  border: 3px solid #ffb6c1;
+  border-radius: 0 0 15px 15px;
+  background: linear-gradient(to bottom, #ffffff, #fff0f5);
+  position: relative;
+  cursor: pointer;
+  box-shadow: 0 6px 12px rgba(255,105,180,0.2);
+  transition: all 0.08s ease;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
 }
-.key:active { background: #ffe0ec; transform: translateY(3px); }
-.emoji { font-size: 2.8em; margin-bottom: 8px; }
-.note { color: #ff1493; }
-.drums { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 20px 0; }
+.key:active, .key.pressed {
+  transform: translateY(4px);
+  background: linear-gradient(to bottom, #f8f8f8, #ffe6f2);
+}
+.key .emoji {
+  font-size: 3.2em;
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.key .note {
+  position: absolute;
+  bottom: 25px;
+  width: 100%;
+  font-weight: bold;
+  font-size: 1.1em;
+  color: #ff1493;
+}
+.key .char {
+  position: absolute;
+  bottom: 8px;
+  width: 100%;
+  font-size: 0.75em;
+  color: #d63384;
+}
+.drums {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 30px auto;
+  max-width: 800px;
+}
 .pad {
-  width: 110px; height: 110px; background: linear-gradient(145deg, #ff69b4, #ff1493);
-  color: white; border-radius: 14px; display: flex; align-items: center;
-  justify-content: center; font-weight: bold; touch-action: manipulation;
+  width: 110px;
+  height: 110px;
+  background: linear-gradient(145deg, #ffb6c1, #ff69b4);
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-weight: bold;
+  color: white;
+  box-shadow: 0 6px 10px rgba(255,105,180,0.3);
+  touch-action: manipulation;
+  user-select: none;
 }
-.pad:active { transform: scale(0.95); }
-#status { margin: 10px 0; font-size: 0.9em; color: #c71585; }
+.pad:active, .pad.hit {
+  background: linear-gradient(145deg, #ff1493, #c71585);
+  transform: scale(0.95);
+}
+.controls {
+  background: rgba(255,255,255,0.7);
+  border-radius: 20px;
+  padding: 20px;
+  margin: 20px auto;
+  max-width: 600px;
+  box-shadow: 0 4px 15px rgba(255,105,180,0.15);
+}
+label { font-weight: bold; margin: 0 8px; }
+input[type=range] { width: 280px; accent-color: #ff69b4; margin: 10px 0; }
+button {
+  padding: 12px 24px;
+  margin: 8px;
+  background: linear-gradient(145deg, #ff69b4, #ff1493);
+  color: white;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: bold;
+  font-size: 1em;
+  touch-action: manipulation;
+}
+button.stop { background: linear-gradient(145deg, #ff6b6b, #ee5a5a); }
+button.mute { background: linear-gradient(145deg, #aaa, #888); }
+select {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px solid #ffb6c1;
+  font-family: inherit;
+  font-size: 1em;
+  background: white;
+  color: #d63384;
+}
+.footer { margin-top: 30px; font-size: 0.9em; color: #c71585; }
 </style>
 </head>
 <body>
-<h1>🎹 Hello Kitty Piano</h1>
-<p id="status">Tap a key — sound uses regular audio (works on iPhone)</p>
+<h1>🎹 Hello Kitty Piano & Drum Beats 🥁</h1>
+<p class="subtitle">C=Hello Kitty • D=My Melody • E=Kuromi • F=Chococat • G=Pochacco • A=Bad Badtz-Maru • B=Pompompurin</p>
 
 <div class="piano" id="piano"></div>
+
+<div class="controls">
+  <div>
+    <label for="bpm">BPM: <span id="bpmValue">120</span></label><br>
+    <input type="range" id="bpm" min="60" max="200" value="120" step="1">
+  </div>
+  <div>
+    <label for="volume">Volume: <span id="volValue">70</span>%</label><br>
+    <input type="range" id="volume" min="0" max="100" value="70" step="1">
+  </div>
+  <div style="margin: 15px 0;">
+    <label for="style">Music Style Beat:</label>
+    <select id="style">
+      <option value="pop">Pop Beat</option>
+      <option value="rock">Rock Beat</option>
+      <option value="jazz">Jazz Swing</option>
+      <option value="electronic">Electronic</option>
+      <option value="hiphop">Hip Hop</option>
+      <option value="bossa">Bossa Nova</option>
+      <option value="disco">Disco</option>
+    </select>
+  </div>
+  <div>
+    <button id="playBeat">▶️ Play Beat</button>
+    <button id="stopBeat" class="stop">⏹️ Stop</button>
+    <button id="muteBtn">🔇 Mute</button>
+  </div>
+  <p style="font-size:0.85em; margin-top:10px;">Tap keys or drum pads. Beats play at the selected BPM.</p>
+</div>
+
 <div class="drums" id="drums"></div>
 
-<script>
-// Short generated tone data URIs (simple square-ish via oscillator approximation as WAV)
-// These are tiny pre-made short beeps encoded as data URIs so no Web Audio is needed.
+<div class="footer">
+  <p>Sounds use regular HTML5 audio (works on iPhone)</p>
+  <p>Characters: Hello Kitty, My Melody, Kuromi, Chococat, Pochacco, Bad Badtz-Maru, Pompompurin, Cinnamoroll, Keroppi</p>
+</div>
 
-function makeToneDataURI(freq, duration = 0.4) {
+<script>
+function makeToneDataURI(freq, duration = 0.5) {
   const sampleRate = 22050;
   const numSamples = Math.floor(sampleRate * duration);
   const buffer = new ArrayBuffer(44 + numSamples * 2);
   const view = new DataView(buffer);
-
-  // WAV header
   const writeString = (offset, string) => {
     for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i));
   };
@@ -61,52 +201,17 @@ function makeToneDataURI(freq, duration = 0.4) {
   view.setUint16(34, 16, true);
   writeString(36, 'data');
   view.setUint32(40, numSamples * 2, true);
-
-  // Simple sine wave
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
-    const sample = Math.sin(2 * Math.PI * freq * t) * 0.4 * (1 - t / duration);
+    const sample = Math.sin(2 * Math.PI * freq * t) * 0.35 * (1 - t / duration);
     view.setInt16(44 + i * 2, sample * 32767, true);
   }
-
   const bytes = new Uint8Array(buffer);
   let binary = '';
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
   return 'data:audio/wav;base64,' + btoa(binary);
 }
 
-const notes = [
-  { name: 'C', emoji: '🐱', freq: 261.63 },
-  { name: 'D', emoji: '🐰', freq: 293.66 },
-  { name: 'E', emoji: '👹', freq: 329.63 },
-  { name: 'F', emoji: '🐱', freq: 349.23 },
-  { name: 'G', emoji: '🐶', freq: 392.00 },
-  { name: 'A', emoji: '🐧', freq: 440.00 },
-  { name: 'B', emoji: '🐶', freq: 493.88 }
-];
-
-const piano = document.getElementById('piano');
-notes.forEach(n => {
-  const uri = makeToneDataURI(n.freq);
-  const audio = new Audio(uri);
-  audio.preload = 'auto';
-
-  const el = document.createElement('div');
-  el.className = 'key';
-  el.innerHTML = `<div class="emoji">${n.emoji}</div><div class="note">${n.name}</div>`;
-  el.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    audio.currentTime = 0;
-    audio.play().catch(() => {});
-  }, { passive: false });
-  el.addEventListener('click', () => {
-    audio.currentTime = 0;
-    audio.play().catch(() => {});
-  });
-  piano.appendChild(el);
-});
-
-// Simple drum sounds
 function makeNoiseDataURI(duration = 0.2) {
   const sampleRate = 22050;
   const numSamples = Math.floor(sampleRate * duration);
@@ -127,7 +232,7 @@ function makeNoiseDataURI(duration = 0.2) {
   writeString(36, 'data');
   view.setUint32(40, numSamples * 2, true);
   for (let i = 0; i < numSamples; i++) {
-    const sample = (Math.random() * 2 - 1) * 0.5 * (1 - i / numSamples);
+    const sample = (Math.random() * 2 - 1) * 0.45 * (1 - i / numSamples);
     view.setInt16(44 + i * 2, sample * 32767, true);
   }
   const bytes = new Uint8Array(buffer);
@@ -136,21 +241,164 @@ function makeNoiseDataURI(duration = 0.2) {
   return 'data:audio/wav;base64,' + btoa(binary);
 }
 
-const drumsEl = document.getElementById('drums');
-['Kick', 'Snare', 'Hat'].forEach(name => {
-  const uri = makeNoiseDataURI(name === 'Kick' ? 0.25 : 0.15);
-  const audio = new Audio(uri);
+const pianoKeys = [
+  { note: 'C4', freq: 261.63, char: 'Hello Kitty', emoji: '🐱' },
+  { note: 'D4', freq: 293.66, char: 'My Melody', emoji: '🐰' },
+  { note: 'E4', freq: 329.63, char: 'Kuromi', emoji: '👹' },
+  { note: 'F4', freq: 349.23, char: 'Chococat', emoji: '🐱' },
+  { note: 'G4', freq: 392.00, char: 'Pochacco', emoji: '🐶' },
+  { note: 'A4', freq: 440.00, char: 'Bad Badtz-Maru', emoji: '🐧' },
+  { note: 'B4', freq: 493.88, char: 'Pompompurin', emoji: '🐶' }
+];
+
+const pianoEl = document.getElementById('piano');
+const pianoAudios = [];
+pianoKeys.forEach((k, i) => {
+  const audio = new Audio(makeToneDataURI(k.freq, 0.6));
   audio.preload = 'auto';
+  pianoAudios.push(audio);
+  const keyEl = document.createElement('div');
+  keyEl.className = 'key';
+  keyEl.innerHTML = `
+    <div class="emoji">${k.emoji}</div>
+    <div class="note">${k.note}</div>
+    <div class="char">${k.char}</div>
+  `;
+  const play = (e) => {
+    if (e) e.preventDefault();
+    audio.currentTime = 0;
+    audio.volume = volume;
+    audio.play().catch(() => {});
+    keyEl.classList.add('pressed');
+    setTimeout(() => keyEl.classList.remove('pressed'), 150);
+  };
+  keyEl.addEventListener('touchstart', play, { passive: false });
+  keyEl.addEventListener('click', play);
+  pianoEl.appendChild(keyEl);
+});
+
+const drumDefs = [
+  { name: 'Kick', dur: 0.3 },
+  { name: 'Snare', dur: 0.2 },
+  { name: 'Closed Hat', dur: 0.1 },
+  { name: 'Open Hat', dur: 0.4 },
+  { name: 'Clap', dur: 0.15 },
+  { name: 'Tom', dur: 0.25 },
+  { name: 'Crash', dur: 0.8 },
+  { name: 'Ride', dur: 0.6 }
+];
+
+const drumsEl = document.getElementById('drums');
+const drumAudios = {};
+drumDefs.forEach(d => {
+  const audio = new Audio(makeNoiseDataURI(d.dur));
+  audio.preload = 'auto';
+  drumAudios[d.name.toLowerCase().replace(' ', '')] = audio;
   const pad = document.createElement('div');
   pad.className = 'pad';
-  pad.textContent = name;
-  pad.addEventListener('touchstart', (e) => {
-    e.preventDefault();
+  pad.textContent = d.name;
+  const play = (e) => {
+    if (e) e.preventDefault();
     audio.currentTime = 0;
+    audio.volume = volume;
     audio.play().catch(() => {});
-  }, { passive: false });
+    pad.classList.add('hit');
+    setTimeout(() => pad.classList.remove('hit'), 100);
+  };
+  pad.addEventListener('touchstart', play, { passive: false });
+  pad.addEventListener('click', play);
   drumsEl.appendChild(pad);
 });
+
+const patterns = {
+  pop: { kick: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0], clap: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0] },
+  rock: { kick: [1,0,0,0,1,0,0,1,1,0,0,0,1,0,1,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], crash: [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] },
+  jazz: { kick: [1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1], ride: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0] },
+  electronic: { kick: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], snare: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0], closedhat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], clap: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0] },
+  hiphop: { kick: [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0], clap: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0] },
+  bossa: { kick: [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0], snare: [0,0,1,0,0,1,0,0,0,0,1,0,0,1,0,0], closedhat: [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1], ride: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0] },
+  disco: { kick: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], snare: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], closedhat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], clap: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0] }
+};
+
+let volume = 0.7;
+let isMuted = false;
+let beatInterval = null;
+let currentStep = 0;
+
+const bpmSlider = document.getElementById('bpm');
+const bpmValue = document.getElementById('bpmValue');
+const volSlider = document.getElementById('volume');
+const volValue = document.getElementById('volValue');
+const styleSelect = document.getElementById('style');
+const playBtn = document.getElementById('playBeat');
+const stopBtn = document.getElementById('stopBeat');
+const muteBtn = document.getElementById('muteBtn');
+
+function saveSettings() {
+  localStorage.setItem('hkPiano_bpm', bpmSlider.value);
+  localStorage.setItem('hkPiano_volume', volSlider.value);
+  localStorage.setItem('hkPiano_style', styleSelect.value);
+}
+function loadSettings() {
+  const bpm = localStorage.getItem('hkPiano_bpm');
+  const vol = localStorage.getItem('hkPiano_volume');
+  const style = localStorage.getItem('hkPiano_style');
+  if (bpm) { bpmSlider.value = bpm; bpmValue.textContent = bpm; }
+  if (vol) { volSlider.value = vol; volValue.textContent = vol; volume = vol / 100; }
+  if (style) styleSelect.value = style;
+}
+loadSettings();
+
+bpmSlider.addEventListener('input', () => {
+  bpmValue.textContent = bpmSlider.value;
+  saveSettings();
+  if (beatInterval) { stopBeat(); playBeat(); }
+});
+volSlider.addEventListener('input', () => {
+  volValue.textContent = volSlider.value;
+  volume = volSlider.value / 100;
+  saveSettings();
+});
+styleSelect.addEventListener('change', saveSettings);
+
+function getStepMs() {
+  const bpm = parseInt(bpmSlider.value) || 120;
+  return (60 / bpm / 4) * 1000;
+}
+
+function playBeat() {
+  stopBeat();
+  currentStep = 0;
+  const style = styleSelect.value;
+  const pattern = patterns[style];
+  const stepMs = getStepMs();
+  function next() {
+    Object.keys(pattern).forEach(drum => {
+      if (pattern[drum][currentStep] && drumAudios[drum]) {
+        const a = drumAudios[drum];
+        a.currentTime = 0;
+        a.volume = isMuted ? 0 : volume;
+        a.play().catch(() => {});
+      }
+    });
+    currentStep = (currentStep + 1) % 16;
+  }
+  next();
+  beatInterval = setInterval(next, stepMs);
+}
+function stopBeat() {
+  if (beatInterval) { clearInterval(beatInterval); beatInterval = null; }
+}
+
+muteBtn.addEventListener('click', () => {
+  isMuted = !isMuted;
+  muteBtn.textContent = isMuted ? '🔊 Unmute' : '🔇 Mute';
+  muteBtn.classList.toggle('mute', isMuted);
+});
+playBtn.addEventListener('click', playBeat);
+playBtn.addEventListener('touchstart', (e) => { e.preventDefault(); playBeat(); }, { passive: false });
+stopBtn.addEventListener('click', stopBeat);
+stopBtn.addEventListener('touchstart', (e) => { e.preventDefault(); stopBeat(); }, { passive: false });
 </script>
 </body>
 </html>
