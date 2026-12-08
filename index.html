@@ -175,14 +175,13 @@ select {
 <div class="drums" id="drums"></div>
 
 <div class="footer">
-  <p>Sounds use regular HTML5 audio (works on iPhone)</p>
+  <p>Higher quality synthesized drum samples • HTML5 audio (works on iPhone)</p>
   <p>Characters: Hello Kitty, My Melody, Kuromi, Chococat, Pochacco, Bad Badtz-Maru, Pompompurin, Cinnamoroll, Keroppi</p>
 </div>
 
 <script>
-function makeToneDataURI(freq, duration = 0.5) {
-  const sampleRate = 22050;
-  const numSamples = Math.floor(sampleRate * duration);
+function makeWav(samples, sampleRate = 22050) {
+  const numSamples = samples.length;
   const buffer = new ArrayBuffer(44 + numSamples * 2);
   const view = new DataView(buffer);
   const writeString = (offset, string) => {
@@ -202,9 +201,8 @@ function makeToneDataURI(freq, duration = 0.5) {
   writeString(36, 'data');
   view.setUint32(40, numSamples * 2, true);
   for (let i = 0; i < numSamples; i++) {
-    const t = i / sampleRate;
-    const sample = Math.sin(2 * Math.PI * freq * t) * 0.35 * (1 - t / duration);
-    view.setInt16(44 + i * 2, sample * 32767, true);
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, s * 32767, true);
   }
   const bytes = new Uint8Array(buffer);
   let binary = '';
@@ -212,33 +210,119 @@ function makeToneDataURI(freq, duration = 0.5) {
   return 'data:audio/wav;base64,' + btoa(binary);
 }
 
-function makeNoiseDataURI(duration = 0.2) {
+function makeKick() {
+  const sr = 22050;
+  const dur = 0.4;
+  const n = Math.floor(sr * dur);
+  const samples = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const freq = 150 * Math.exp(-t * 18);
+    const env = Math.exp(-t * 12);
+    const click = (i < 80) ? (Math.random() * 2 - 1) * Math.exp(-i / 30) * 0.3 : 0;
+    samples[i] = (Math.sin(2 * Math.PI * freq * t) * 0.7 + click) * env;
+  }
+  return makeWav(samples);
+}
+
+function makeSnare() {
+  const sr = 22050;
+  const dur = 0.25;
+  const n = Math.floor(sr * dur);
+  const samples = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const tone = Math.sin(2 * Math.PI * 180 * t) * Math.exp(-t * 25) * 0.4;
+    const noise = (Math.random() * 2 - 1) * Math.exp(-t * 18) * 0.6;
+    samples[i] = tone + noise;
+  }
+  return makeWav(samples);
+}
+
+function makeHat(open = false) {
+  const sr = 22050;
+  const dur = open ? 0.45 : 0.12;
+  const n = Math.floor(sr * dur);
+  const samples = new Float32Array(n);
+  let hp = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const noise = Math.random() * 2 - 1;
+    hp = noise - (hp * 0.96);
+    const env = open ? Math.exp(-t * 6) : Math.exp(-t * 40);
+    samples[i] = hp * env * 0.5;
+  }
+  return makeWav(samples);
+}
+
+function makeClap() {
+  const sr = 22050;
+  const dur = 0.2;
+  const n = Math.floor(sr * dur);
+  const samples = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const burst = (Math.random() * 2 - 1) * Math.exp(-t * 22) * 0.7;
+    samples[i] = burst;
+  }
+  return makeWav(samples);
+}
+
+function makeTom() {
+  const sr = 22050;
+  const dur = 0.3;
+  const n = Math.floor(sr * dur);
+  const samples = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const freq = 120 * Math.exp(-t * 8);
+    const env = Math.exp(-t * 10);
+    samples[i] = Math.sin(2 * Math.PI * freq * t) * env * 0.6;
+  }
+  return makeWav(samples);
+}
+
+function makeCrash() {
+  const sr = 22050;
+  const dur = 1.1;
+  const n = Math.floor(sr * dur);
+  const samples = new Float32Array(n);
+  let hp = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const noise = Math.random() * 2 - 1;
+    hp = noise - (hp * 0.92);
+    const env = Math.exp(-t * 2.5);
+    samples[i] = hp * env * 0.45;
+  }
+  return makeWav(samples);
+}
+
+function makeRide() {
+  const sr = 22050;
+  const dur = 0.7;
+  const n = Math.floor(sr * dur);
+  const samples = new Float32Array(n);
+  let hp = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const noise = Math.random() * 2 - 1;
+    hp = noise - (hp * 0.94);
+    const env = Math.exp(-t * 3.5);
+    samples[i] = hp * env * 0.4;
+  }
+  return makeWav(samples);
+}
+
+function makeToneDataURI(freq, duration = 0.5) {
   const sampleRate = 22050;
   const numSamples = Math.floor(sampleRate * duration);
-  const buffer = new ArrayBuffer(44 + numSamples * 2);
-  const view = new DataView(buffer);
-  const writeString = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
-  writeString(0, 'RIFF');
-  view.setUint32(4, 36 + numSamples * 2, true);
-  writeString(8, 'WAVE');
-  writeString(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeString(36, 'data');
-  view.setUint32(40, numSamples * 2, true);
+  const samples = new Float32Array(numSamples);
   for (let i = 0; i < numSamples; i++) {
-    const sample = (Math.random() * 2 - 1) * 0.45 * (1 - i / numSamples);
-    view.setInt16(44 + i * 2, sample * 32767, true);
+    const t = i / sampleRate;
+    samples[i] = Math.sin(2 * Math.PI * freq * t) * 0.35 * (1 - t / duration);
   }
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return 'data:audio/wav;base64,' + btoa(binary);
+  return makeWav(samples);
 }
 
 const pianoKeys = [
@@ -252,11 +336,9 @@ const pianoKeys = [
 ];
 
 const pianoEl = document.getElementById('piano');
-const pianoAudios = [];
-pianoKeys.forEach((k, i) => {
+pianoKeys.forEach((k) => {
   const audio = new Audio(makeToneDataURI(k.freq, 0.6));
   audio.preload = 'auto';
-  pianoAudios.push(audio);
   const keyEl = document.createElement('div');
   keyEl.className = 'key';
   keyEl.innerHTML = `
@@ -277,26 +359,28 @@ pianoKeys.forEach((k, i) => {
   pianoEl.appendChild(keyEl);
 });
 
-const drumDefs = [
-  { name: 'Kick', dur: 0.3 },
-  { name: 'Snare', dur: 0.2 },
-  { name: 'Closed Hat', dur: 0.1 },
-  { name: 'Open Hat', dur: 0.4 },
-  { name: 'Clap', dur: 0.15 },
-  { name: 'Tom', dur: 0.25 },
-  { name: 'Crash', dur: 0.8 },
-  { name: 'Ride', dur: 0.6 }
-];
+const drumMakers = {
+  kick: makeKick,
+  snare: makeSnare,
+  closedhat: () => makeHat(false),
+  openhat: () => makeHat(true),
+  clap: makeClap,
+  tom: makeTom,
+  crash: makeCrash,
+  ride: makeRide
+};
 
+const drumNames = ['Kick', 'Snare', 'Closed Hat', 'Open Hat', 'Clap', 'Tom', 'Crash', 'Ride'];
 const drumsEl = document.getElementById('drums');
 const drumAudios = {};
-drumDefs.forEach(d => {
-  const audio = new Audio(makeNoiseDataURI(d.dur));
+drumNames.forEach(name => {
+  const id = name.toLowerCase().replace(' ', '');
+  const audio = new Audio(drumMakers[id]());
   audio.preload = 'auto';
-  drumAudios[d.name.toLowerCase().replace(' ', '')] = audio;
+  drumAudios[id] = audio;
   const pad = document.createElement('div');
   pad.className = 'pad';
-  pad.textContent = d.name;
+  pad.textContent = name;
   const play = (e) => {
     if (e) e.preventDefault();
     audio.currentTime = 0;
