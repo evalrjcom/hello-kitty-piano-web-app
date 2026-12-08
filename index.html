@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hello Kitty Piano & Beats</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+  background: linear-gradient(135deg, #ffe6f2 0%, #fff5f8 50%, #e6f7ff 100%);
+  text-align: center;
+  padding: 20px;
+  margin: 0;
+  min-height: 100vh;
+  color: #d63384;
+}
+h1 {
+  color: #ff69b4;
+  text-shadow: 2px 2px 4px rgba(255,105,180,0.3);
+  margin-bottom: 10px;
+}
+.subtitle {
+  font-size: 1.1em;
+  margin-bottom: 20px;
+  color: #c71585;
+}
+.piano {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 30px auto;
+  max-width: 700px;
+  gap: 4px;
+}
+.key {
+  width: 90px;
+  height: 220px;
+  border: 3px solid #ffb6c1;
+  border-radius: 0 0 15px 15px;
+  background: linear-gradient(to bottom, #ffffff, #fff0f5);
+  margin: 0;
+  position: relative;
+  cursor: pointer;
+  box-shadow: 0 6px 12px rgba(255,105,180,0.2);
+  transition: all 0.08s ease;
+  overflow: hidden;
+}
+.key:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 16px rgba(255,105,180,0.3);
+}
+.key:active, .key.pressed {
+  transform: translateY(4px);
+  background: linear-gradient(to bottom, #f8f8f8, #ffe6f2);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.key img {
+  width: 75px;
+  height: 75px;
+  object-fit: contain;
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  background: white;
+}
+.key .note {
+  position: absolute;
+  bottom: 25px;
+  width: 100%;
+  font-weight: bold;
+  font-size: 1.1em;
+  color: #ff1493;
+}
+.key .char {
+  position: absolute;
+  bottom: 8px;
+  width: 100%;
+  font-size: 0.75em;
+  color: #d63384;
+}
+.drums {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 30px auto;
+  max-width: 800px;
+}
+.pad {
+  width: 110px;
+  height: 110px;
+  background: linear-gradient(145deg, #ffb6c1, #ff69b4);
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-weight: bold;
+  color: white;
+  box-shadow: 0 6px 10px rgba(255,105,180,0.3);
+  transition: all 0.08s ease;
+  font-size: 0.9em;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+.pad:hover {
+  transform: scale(1.05);
+}
+.pad:active, .pad.hit {
+  background: linear-gradient(145deg, #ff1493, #c71585);
+  transform: scale(0.95);
+}
+.controls {
+  background: rgba(255,255,255,0.7);
+  border-radius: 20px;
+  padding: 20px;
+  margin: 20px auto;
+  max-width: 600px;
+  box-shadow: 0 4px 15px rgba(255,105,180,0.15);
+}
+label {
+  font-weight: bold;
+  margin: 0 8px;
+}
+input[type=range] {
+  width: 280px;
+  accent-color: #ff69b4;
+  margin: 10px 0;
+}
+button {
+  padding: 12px 24px;
+  margin: 8px;
+  background: linear-gradient(145deg, #ff69b4, #ff1493);
+  color: white;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: bold;
+  font-size: 1em;
+  box-shadow: 0 4px 8px rgba(255,105,180,0.4);
+  transition: all 0.1s;
+}
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(255,105,180,0.5);
+}
+button:active {
+  transform: translateY(1px);
+}
+button.stop {
+  background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+}
+select {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px solid #ffb6c1;
+  font-family: inherit;
+  font-size: 1em;
+  background: white;
+  color: #d63384;
+}
+.footer {
+  margin-top: 30px;
+  font-size: 0.9em;
+  color: #c71585;
+}
+</style>
+</head>
+<body>
+<h1>🎹 Hello Kitty Piano & Drum Beats 🥁</h1>
+<p class="subtitle">Play cute notes with Sanrio friends! C=Hello Kitty • D=My Melody • E=Kuromi • F=Chococat • G=Pochacco • A=Bad Badtz-Maru • B=Pompompurin</p>
+<p class="subtitle" style="font-size:0.95em;">(Full crew also includes Cinnamoroll & Keroppi!)</p>
+
+<div class="piano" id="piano"></div>
+
+<div class="controls">
+  <div>
+    <label for="bpm">BPM: <span id="bpmValue">120</span></label><br>
+    <input type="range" id="bpm" min="60" max="200" value="120" step="1">
+  </div>
+  <div style="margin: 15px 0;">
+    <label for="style">Music Style Beat:</label>
+    <select id="style">
+      <option value="pop">Pop Beat</option>
+      <option value="rock">Rock Beat</option>
+      <option value="jazz">Jazz Swing</option>
+      <option value="electronic">Electronic</option>
+      <option value="hiphop">Hip Hop</option>
+      <option value="bossa">Bossa Nova</option>
+      <option value="disco">Disco</option>
+    </select>
+  </div>
+  <div>
+    <button id="playBeat">▶️ Play Beat</button>
+    <button id="stopBeat" class="stop">⏹️ Stop</button>
+  </div>
+  <p style="font-size:0.85em; margin-top:10px;">Click piano keys or use keyboard (A S D F G H J). Click drum pads to play sounds. Beats play at the selected BPM.</p>
+</div>
+
+<div class="drums" id="drums"></div>
+
+<div class="footer">
+  <p>Standard drum kit sounds synthesized live • Music style beats with step patterns</p>
+  <p>Characters: Hello Kitty, My Melody, Kuromi, Chococat, Pochacco, Bad Badtz-Maru, Pompompurin, Cinnamoroll, Keroppi</p>
+</div>
+
+<script>
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new AudioContext();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+// Piano keys data (7 white keys)
+const pianoKeys = [
+  { note: 'C4', freq: 261.63, char: 'Hello Kitty', img: 'imagine_images/deb83078-3814-48c2-bc62-60fc61129538.jpg', key: 'a' },
+  { note: 'D4', freq: 293.66, char: 'My Melody', img: 'imagine_images/bf7bedfb-75c4-4379-814f-fea491352463.jpg', key: 's' },
+  { note: 'E4', freq: 329.63, char: 'Kuromi', img: 'imagine_images/3ef8aa13-c01c-44bf-9f05-0e433a4a721e.jpg', key: 'd' },
+  { note: 'F4', freq: 349.23, char: 'Chococat', img: 'imagine_images/036c6995-48e3-4efb-8f58-d5c107b8bc0e.jpg', key: 'f' },
+  { note: 'G4', freq: 392.00, char: 'Pochacco', img: 'imagine_images/b7e2bed5-19ee-49af-8d93-0958d17c8dc8.jpg', key: 'g' },
+  { note: 'A4', freq: 440.00, char: 'Bad Badtz-Maru', img: 'imagine_images/8d6faa55-1264-4600-9254-28ef5cde2f12.jpg', key: 'h' },
+  { note: 'B4', freq: 493.88, char: 'Pompompurin', img: 'imagine_images/20176510-fe3d-4392-b4d7-f0f66432bc7d.jpg', key: 'j' }
+];
+
+// Build piano
+const pianoEl = document.getElementById('piano');
+pianoKeys.forEach((k, i) => {
+  const keyEl = document.createElement('div');
+  keyEl.className = 'key';
+  keyEl.dataset.index = i;
+  keyEl.innerHTML = `
+    <img src="${k.img}" alt="${k.char}">
+    <div class="note">${k.note}</div>
+    <div class="char">${k.char}</div>
+  `;
+  keyEl.addEventListener('mousedown', () => playPianoNote(i));
+  keyEl.addEventListener('touchstart', (e) => { e.preventDefault(); playPianoNote(i); }, { passive: false });
+  pianoEl.appendChild(keyEl);
+});
+
+function playPianoNote(index) {
+  const k = pianoKeys[index];
+  const keyEl = pianoEl.children[index];
+  keyEl.classList.add('pressed');
+  setTimeout(() => keyEl.classList.remove('pressed'), 150);
+  playTone(k.freq, 0.8, 'triangle');
+}
+
+function playTone(freq, duration = 0.6, type = 'triangle') {
+  const ctx = getAudioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime);
+  gain.gain.setValueAtTime(0.25, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + duration);
+}
+
+// Keyboard support
+document.addEventListener('keydown', (e) => {
+  const key = e.key.toLowerCase();
+  const idx = pianoKeys.findIndex(k => k.key === key);
+  if (idx !== -1 && !e.repeat) playPianoNote(idx);
+});
+
+// Drum pads
+const drumSounds = [
+  { name: 'Kick', id: 'kick' },
+  { name: 'Snare', id: 'snare' },
+  { name: 'Closed Hat', id: 'hat' },
+  { name: 'Open Hat', id: 'ohat' },
+  { name: 'Clap', id: 'clap' },
+  { name: 'Tom', id: 'tom' },
+  { name: 'Crash', id: 'crash' },
+  { name: 'Ride', id: 'ride' }
+];
+
+const drumsEl = document.getElementById('drums');
+drumSounds.forEach(d => {
+  const pad = document.createElement('div');
+  pad.className = 'pad';
+  pad.innerHTML = `<div>${d.name}</div>`;
+  pad.addEventListener('mousedown', () => playDrum(d.id));
+  pad.addEventListener('touchstart', (e) => { e.preventDefault(); playDrum(d.id); }, { passive: false });
+  drumsEl.appendChild(pad);
+});
+
+function playDrum(type) {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+  if (type === 'kick') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.1);
+    gain.gain.setValueAtTime(0.8, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  } else if (type === 'snare') {
+    const bufferSize = ctx.sampleRate * 0.2;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.5, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    noise.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(now);
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.frequency.setValueAtTime(180, now);
+    oscGain.gain.setValueAtTime(0.3, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.connect(oscGain);
+    oscGain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  } else if (type === 'hat' || type === 'ohat') {
+    const bufferSize = ctx.sampleRate * (type === 'ohat' ? 0.4 : 0.1);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(7000, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(type === 'ohat' ? 0.3 : 0.4, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + (type === 'ohat' ? 0.4 : 0.1));
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+  } else if (type === 'clap') {
+    const bufferSize = ctx.sampleRate * 0.15;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.4, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+    noise.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+  } else if (type === 'tom') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.setValueAtTime(120, now);
+    osc.frequency.exponentialRampToValueAtTime(60, now + 0.2);
+    gain.gain.setValueAtTime(0.5, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  } else if (type === 'crash' || type === 'ride') {
+    const bufferSize = ctx.sampleRate * (type === 'crash' ? 1.2 : 0.8);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(type === 'crash' ? 5000 : 3000, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + (type === 'crash' ? 1.2 : 0.8));
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+  }
+  const pads = drumsEl.querySelectorAll('.pad');
+  const idx = drumSounds.findIndex(d => d.id === type);
+  if (idx !== -1) {
+    pads[idx].classList.add('hit');
+    setTimeout(() => pads[idx].classList.remove('hit'), 100);
+  }
+}
+
+// Beat patterns (16 steps, 4/4)
+const patterns = {
+  pop: {
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    clap:  [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]
+  },
+  rock: {
+    kick:  [1,0,0,0, 1,0,0,1, 1,0,0,0, 1,0,1,0],
+    snare: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    hat:   [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    crash: [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+  },
+  jazz: {
+    kick:  [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0],
+    snare: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    hat:   [0,1,0,1, 0,1,0,1, 0,1,0,1, 0,1,0,1],
+    ride:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0]
+  },
+  electronic: {
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hat:   [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    clap:  [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]
+  },
+  hiphop: {
+    kick:  [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0],
+    snare: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    clap:  [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]
+  },
+  bossa: {
+    kick:  [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0],
+    snare: [0,0,1,0, 0,1,0,0, 0,0,1,0, 0,1,0,0],
+    hat:   [0,1,0,1, 0,1,0,1, 0,1,0,1, 0,1,0,1],
+    ride:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0]
+  },
+  disco: {
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    hat:   [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    clap:  [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]
+  }
+};
+
+let beatInterval = null;
+let currentStep = 0;
+
+const bpmSlider = document.getElementById('bpm');
+const bpmValue = document.getElementById('bpmValue');
+const styleSelect = document.getElementById('style');
+const playBtn = document.getElementById('playBeat');
+const stopBtn = document.getElementById('stopBeat');
+
+bpmSlider.addEventListener('input', () => {
+  bpmValue.textContent = bpmSlider.value;
+  if (beatInterval) {
+    stopBeat();
+    playBeat();
+  }
+});
+
+function getStepDuration() {
+  const bpm = parseInt(bpmSlider.value);
+  return (60 / bpm / 4) * 1000;
+}
+
+function playBeat() {
+  stopBeat();
+  currentStep = 0;
+  const style = styleSelect.value;
+  const pattern = patterns[style];
+  const stepMs = getStepDuration();
+
+  function nextStep() {
+    Object.keys(pattern).forEach(drum => {
+      if (pattern[drum][currentStep]) {
+        playDrum(drum);
+      }
+    });
+    currentStep = (currentStep + 1) % 16;
+  }
+
+  nextStep();
+  beatInterval = setInterval(nextStep, stepMs);
+}
+
+function stopBeat() {
+  if (beatInterval) {
+    clearInterval(beatInterval);
+    beatInterval = null;
+  }
+}
+
+playBtn.addEventListener('click', playBeat);
+stopBtn.addEventListener('click', stopBeat);
+
+document.body.addEventListener('click', () => getAudioCtx(), { once: true });
+</script>
+</body>
+</html>
