@@ -272,6 +272,7 @@ function ensureNoiseBuffers() {
   }
 }
 
+// Aggressive unlock that starts audio synchronously in the gesture
 function unlockAudio() {
   if (audioUnlocked) return;
   try {
@@ -283,30 +284,43 @@ function unlockAudio() {
       compressor.ratio.value = 4;
       compressor.attack.value = 0.003;
       compressor.release.value = 0.25;
-
       masterGain = audioCtx.createGain();
       masterGain.gain.value = savedVolume;
-
       masterGain.connect(compressor);
       compressor.connect(audioCtx.destination);
     }
+
+    // 1. Silent buffer
     const buffer = audioCtx.createBuffer(1, 1, 22050);
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
     source.connect(audioCtx.destination);
     source.start(0);
 
-    const finish = () => {
+    // 2. Silent oscillator (extra insurance for iOS)
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    gain.gain.value = 0;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(0);
+    osc.stop(0.001);
+
+    audioCtx.resume().then(() => {
       audioUnlocked = true;
       document.getElementById('unlock').classList.add('hidden');
       ensureNoiseBuffers();
-    };
-
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().then(finish).catch(() => {});
-    } else {
-      finish();
-    }
+      // Tiny confirmation beep so you know it unlocked
+      const test = audioCtx.createOscillator();
+      const tg = audioCtx.createGain();
+      test.frequency.value = 880;
+      tg.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      tg.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+      test.connect(tg);
+      tg.connect(masterGain || audioCtx.destination);
+      test.start();
+      test.stop(audioCtx.currentTime + 0.15);
+    }).catch(() => {});
   } catch (e) {
     console.warn('Audio unlock failed', e);
   }
@@ -331,9 +345,12 @@ function doUnlock(e) {
   if (e) e.preventDefault();
   unlockAudio();
 }
-unlockEl.addEventListener('click', doUnlock);
+// Attach to both start and end for maximum iOS compatibility
 unlockEl.addEventListener('touchstart', doUnlock, { passive: false });
+unlockEl.addEventListener('touchend', doUnlock, { passive: false });
+unlockEl.addEventListener('click', doUnlock);
 document.addEventListener('touchstart', () => unlockAudio(), { passive: true });
+document.addEventListener('touchend', () => unlockAudio(), { passive: true });
 document.addEventListener('mousedown', () => unlockAudio());
 
 const pianoKeys = [
@@ -563,7 +580,7 @@ const patterns = {
 let schedulerInterval = null;
 let nextStepTime = 0;
 let currentStep = 0;
-const lookahead = 0.1; // seconds
+const lookahead = 0.1;
 const scheduleAheadTime = 0.1;
 
 const bpmSlider = document.getElementById('bpm');
@@ -611,7 +628,7 @@ styleSelect.addEventListener('change', saveSettings);
 
 function getStepDuration() {
   const bpm = parseInt(bpmSlider.value) || 120;
-  return 60 / bpm / 4; // seconds
+  return 60 / bpm / 4;
 }
 
 function scheduleStep(step, time) {
@@ -619,11 +636,6 @@ function scheduleStep(step, time) {
   const pattern = patterns[style];
   Object.keys(pattern).forEach(drum => {
     if (pattern[drum][step]) {
-      // Schedule the drum at the exact audio time
-      const ctx = getAudioCtx();
-      // We still use the existing playDrum which uses currentTime relative, so we temporarily adjust
-      // For simplicity we call playDrum immediately when the scheduler reaches it (lookahead is small)
-      // Better precision comes from the scheduler itself
       playDrum(drum);
     }
   });
