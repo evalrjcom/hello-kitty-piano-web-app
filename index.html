@@ -5,205 +5,140 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hello Kitty Piano & Beats</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  font-family: 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
-  background: linear-gradient(135deg, #ffe6f2 0%, #fff5f8 50%, #e6f7ff 100%);
-  text-align: center;
-  padding: 20px;
-  margin: 0;
-  min-height: 100vh;
-  color: #d63384;
-}
-h1 { color: #ff69b4; text-shadow: 2px 2px 4px rgba(255,105,180,0.3); margin-bottom: 10px; }
-.subtitle { font-size: 1.1em; margin-bottom: 20px; color: #c71585; }
-.piano { display: flex; justify-content: center; flex-wrap: wrap; margin: 30px auto; max-width: 700px; gap: 4px; }
-.key {
-  width: 90px; height: 220px; border: 3px solid #ffb6c1; border-radius: 0 0 15px 15px;
-  background: linear-gradient(to bottom, #ffffff, #fff0f5); position: relative; cursor: pointer;
-  box-shadow: 0 6px 12px rgba(255,105,180,0.2); transition: all 0.08s ease; overflow: hidden;
-  touch-action: manipulation; user-select: none;
-}
-.key:active, .key.pressed { transform: translateY(4px); background: linear-gradient(to bottom, #f8f8f8, #ffe6f2); }
-.key .emoji { font-size: 3.2em; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); }
-.key .note { position: absolute; bottom: 25px; width: 100%; font-weight: bold; font-size: 1.1em; color: #ff1493; }
-.key .char { position: absolute; bottom: 8px; width: 100%; font-size: 0.75em; color: #d63384; }
-.drums { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 30px auto; max-width: 800px; }
-.pad {
-  width: 110px; height: 110px; background: linear-gradient(145deg, #ffb6c1, #ff69b4); border-radius: 15px;
-  display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; color: white;
-  box-shadow: 0 6px 10px rgba(255,105,180,0.3); touch-action: manipulation; user-select: none;
-}
-.pad:active, .pad.hit { background: linear-gradient(145deg, #ff1493, #c71585); transform: scale(0.95); }
-.controls { background: rgba(255,255,255,0.7); border-radius: 20px; padding: 20px; margin: 20px auto; max-width: 600px; }
-input[type=range] { width: 280px; accent-color: #ff69b4; }
-button { padding: 12px 24px; margin: 8px; background: linear-gradient(145deg, #ff69b4, #ff1493); color: white; border: none; border-radius: 25px; cursor: pointer; font-family: inherit; font-weight: bold; }
-button.stop { background: linear-gradient(145deg, #ff6b6b, #ee5a5a); }
-#unlock {
-  position: fixed; inset: 0; background: rgba(255, 105, 180, 0.95); display: flex; flex-direction: column;
-  align-items: center; justify-content: center; z-index: 9999; font-size: 1.6em; font-weight: bold; color: white;
-  text-shadow: 2px 2px 4px rgba(0,0,0,0.5); cursor: pointer; padding: 20px; text-align: center;
-}
+body { font-family: system-ui, sans-serif; background: #ffe6f2; text-align: center; padding: 20px; margin: 0; }
+h1 { color: #ff69b4; }
+.piano { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+.key { width: 80px; height: 180px; background: white; border: 3px solid #ffb6c1; border-radius: 0 0 12px 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 10px; font-weight: bold; touch-action: manipulation; }
+.key:active { background: #ffe6f2; }
+.drums { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 20px 0; }
+.pad { width: 100px; height: 100px; background: #ff69b4; color: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: bold; touch-action: manipulation; }
+#unlock { position: fixed; inset: 0; background: rgba(255,105,180,0.95); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.8em; font-weight: bold; z-index: 100; text-align: center; padding: 20px; }
 #unlock.hidden { display: none; }
 </style>
 </head>
 <body>
 <div id="unlock">
-  👉 Tap here to start sound 🎹<br>
-  <small style="font-size:0.55em; margin-top:10px; display:block;">Turn off Silent Mode / ringer switch if you hear nothing</small>
+  👉 Tap to enable sound<br>
+  <small style="font-size:0.5em; display:block; margin-top:12px;">Make sure Silent Mode is OFF</small>
 </div>
 
-<h1>🎹 Hello Kitty Piano & Drum Beats 🥁</h1>
-<p class="subtitle">Play cute notes with Sanrio friends!</p>
-
+<h1>🎹 Hello Kitty Piano</h1>
 <div class="piano" id="piano"></div>
-
-<div class="controls">
-  <div><label>BPM: <span id="bpmValue">120</span></label><br><input type="range" id="bpm" min="60" max="200" value="120"></div>
-  <div><label>Volume: <span id="volValue">70</span>%</label><br><input type="range" id="volume" min="0" max="100" value="70"></div>
-  <div style="margin:15px 0;">
-    <select id="style">
-      <option value="pop">Pop</option><option value="rock">Rock</option><option value="jazz">Jazz</option>
-      <option value="electronic">Electronic</option><option value="hiphop">Hip Hop</option>
-      <option value="bossa">Bossa</option><option value="disco">Disco</option>
-    </select>
-  </div>
-  <div>
-    <button id="playBeat">▶️ Play Beat</button>
-    <button id="stopBeat" class="stop">⏹️ Stop</button>
-    <button id="muteBtn">🔇 Mute</button>
-  </div>
-</div>
-
 <div class="drums" id="drums"></div>
 
+<!-- Hidden HTML5 audio for iOS unlock -->
+<audio id="unlockSound" preload="auto"></audio>
+
 <script>
+// Minimal silent WAV (1 sample) as data URI — works for unlocking on iOS
+const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
-let audioUnlocked = false;
-let masterGain = null;
-let isMuted = false;
-let savedVolume = 0.7;
-
-function unlockAudio() {
-  if (audioUnlocked) return;
-  try {
-    if (!audioCtx) {
-      audioCtx = new AudioContext();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = savedVolume;
-      masterGain.connect(audioCtx.destination);
-    }
-
-    // Synchronous silent start (required for iOS)
-    const buf = audioCtx.createBuffer(1, 1, 22050);
-    const src = audioCtx.createBufferSource();
-    src.buffer = buf;
-    src.connect(audioCtx.destination);
-    src.start(0);
-
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    g.gain.value = 0;
-    osc.connect(g);
-    g.connect(audioCtx.destination);
-    osc.start(0);
-    osc.stop(0.001);
-
-    audioCtx.resume().then(() => {
-      audioUnlocked = true;
-      document.getElementById('unlock').classList.add('hidden');
-      // Confirmation beep
-      const t = audioCtx.createOscillator();
-      const tg = audioCtx.createGain();
-      t.frequency.value = 880;
-      tg.gain.setValueAtTime(0.1, audioCtx.currentTime);
-      tg.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
-      t.connect(tg);
-      tg.connect(masterGain);
-      t.start();
-      t.stop(audioCtx.currentTime + 0.2);
-    });
-  } catch (e) {}
-}
-
-function getAudioCtx() {
-  if (!audioCtx) audioCtx = new AudioContext();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  return audioCtx;
-}
+let unlocked = false;
 
 const unlockEl = document.getElementById('unlock');
+const unlockSound = document.getElementById('unlockSound');
+unlockSound.src = SILENT_WAV;
+
+function doUnlock() {
+  if (unlocked) return;
+  // 1. HTML5 audio unlock (most reliable on iPhone Safari)
+  unlockSound.play().then(() => {
+    // 2. Create Web Audio context in the same gesture chain
+    if (!audioCtx) audioCtx = new AudioContext();
+    audioCtx.resume().then(() => {
+      unlocked = true;
+      unlockEl.classList.add('hidden');
+      // Confirmation beep via Web Audio
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + 0.2);
+    });
+  }).catch(() => {
+    // Fallback if HTML5 fails
+    if (!audioCtx) audioCtx = new AudioContext();
+    audioCtx.resume();
+    unlocked = true;
+    unlockEl.classList.add('hidden');
+  });
+}
+
 ['touchstart','touchend','click'].forEach(ev => {
   unlockEl.addEventListener(ev, (e) => {
     e.preventDefault();
-    unlockAudio();
+    doUnlock();
   }, { passive: false });
 });
 
-const pianoKeys = [
-  {note:'C4',freq:261.63,char:'Hello Kitty',emoji:'🐱',key:'a'},
-  {note:'D4',freq:293.66,char:'My Melody',emoji:'🐰',key:'s'},
-  {note:'E4',freq:329.63,char:'Kuromi',emoji:'👹',key:'d'},
-  {note:'F4',freq:349.23,char:'Chococat',emoji:'🐱',key:'f'},
-  {note:'G4',freq:392.00,char:'Pochacco',emoji:'🐶',key:'g'},
-  {note:'A4',freq:440.00,char:'Bad Badtz-Maru',emoji:'🐧',key:'h'},
-  {note:'B4',freq:493.88,char:'Pompompurin',emoji:'🐶',key:'j'}
+const keys = [
+  {n:'C', e:'🐱', f:261.63},
+  {n:'D', e:'🐰', f:293.66},
+  {n:'E', e:'👹', f:329.63},
+  {n:'F', e:'🐱', f:349.23},
+  {n:'G', e:'🐶', f:392.00},
+  {n:'A', e:'🐧', f:440.00},
+  {n:'B', e:'🐶', f:493.88}
 ];
 
-const pianoEl = document.getElementById('piano');
-pianoKeys.forEach((k,i) => {
+const piano = document.getElementById('piano');
+keys.forEach(k => {
   const el = document.createElement('div');
   el.className = 'key';
-  el.innerHTML = `<div class="emoji">${k.emoji}</div><div class="note">${k.note}</div><div class="char">${k.char}</div>`;
-  const play = (e) => { e.preventDefault(); unlockAudio(); playTone(k.freq); el.classList.add('pressed'); setTimeout(()=>el.classList.remove('pressed'),150); };
-  el.addEventListener('touchstart', play, {passive:false});
-  el.addEventListener('mousedown', play);
-  pianoEl.appendChild(el);
+  el.innerHTML = `<div style="font-size:2.5em">${k.e}</div><div>${k.n}</div>`;
+  el.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (!unlocked) doUnlock();
+    playNote(k.f);
+  }, {passive:false});
+  piano.appendChild(el);
 });
 
-function playTone(freq) {
-  const ctx = getAudioCtx();
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.frequency.value = freq;
-  gain.gain.setValueAtTime(isMuted ? 0 : 0.25, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-  osc.connect(gain);
-  gain.connect(masterGain || ctx.destination);
-  osc.start();
-  osc.stop(ctx.currentTime + 0.6);
+function playNote(freq) {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+  o.connect(g);
+  g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + 0.5);
 }
 
-const drums = ['Kick','Snare','Closed Hat','Open Hat','Clap','Tom','Crash','Ride'];
-const drumsEl = document.getElementById('drums');
-drums.forEach(name => {
-  const pad = document.createElement('div');
-  pad.className = 'pad';
-  pad.textContent = name;
-  pad.addEventListener('touchstart', (e) => { e.preventDefault(); unlockAudio(); playSimpleDrum(); }, {passive:false});
-  drumsEl.appendChild(pad);
+const drums = document.getElementById('drums');
+['Kick','Snare','Hat'].forEach(name => {
+  const p = document.createElement('div');
+  p.className = 'pad';
+  p.textContent = name;
+  p.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (!unlocked) doUnlock();
+    playDrum();
+  }, {passive:false});
+  drums.appendChild(p);
 });
 
-function playSimpleDrum() {
-  const ctx = getAudioCtx();
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.frequency.setValueAtTime(150, ctx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 0.1);
-  g.gain.setValueAtTime(isMuted ? 0 : 0.6, ctx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-  osc.connect(g);
-  g.connect(masterGain || ctx.destination);
-  osc.start();
-  osc.stop(ctx.currentTime + 0.25);
+function playDrum() {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.frequency.setValueAtTime(120, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.1);
+  g.gain.setValueAtTime(0.5, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+  o.connect(g);
+  g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + 0.2);
 }
-
-document.getElementById('playBeat').addEventListener('touchstart', (e) => { e.preventDefault(); unlockAudio(); alert('Beat player still uses the full patterns — sound engine is unlocked'); }, {passive:false});
-document.getElementById('muteBtn').addEventListener('click', () => {
-  isMuted = !isMuted;
-  document.getElementById('muteBtn').textContent = isMuted ? '🔊 Unmute' : '🔇 Mute';
-});
 </script>
 </body>
 </html>
